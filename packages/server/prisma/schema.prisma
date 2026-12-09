@@ -1,0 +1,97 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                   String    @id @default(uuid())
+  username             String    @unique
+  passwordHash         String    @map("password_hash")
+  securityQuestion     String    @map("security_question")
+  securityAnswerHash   String    @map("security_answer_hash")
+  email                String?   @unique
+  refreshToken         String?   @map("refresh_token")
+  refreshTokenExpiry   DateTime? @map("refresh_token_expiry")
+  createdAt            DateTime  @default(now()) @map("created_at")
+  updatedAt            DateTime  @updatedAt @map("updated_at")
+
+  playlists            Playlist[]
+  likes                Like[]
+  history              History[]
+
+  @@map("users")
+}
+
+model Playlist {
+  id          String         @id @default(uuid())
+  userId      String         @map("user_id")
+  name        String
+  description String         @default("")
+  coverImage  String?        @map("cover_image")
+  createdAt   DateTime       @default(now()) @map("created_at")
+  updatedAt   DateTime       @updatedAt @map("updated_at")
+
+  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  songs       PlaylistSong[]
+
+  @@index([userId])
+  @@map("playlists")
+}
+
+model PlaylistSong {
+  id          String      @id @default(uuid())
+  playlistId  String      @map("playlist_id")
+  videoId     String      @map("video_id")
+  title       String
+  artist      String
+  thumbnailUrl String?    @map("thumbnail_url")
+  duration    String      @default("0:00")
+  durationSec Int         @default(0) @map("duration_sec")
+  position    Int         @default(0)
+  addedAt     DateTime    @default(now()) @map("added_at")
+
+  playlist    Playlist    @relation(fields: [playlistId], references: [id], onDelete: Cascade)
+
+  @@index([playlistId])
+  @@map("playlist_songs")
+}
+
+model Like {
+  id            String   @id @default(uuid())
+  userId        String   @map("user_id")
+  videoId       String   @map("video_id")
+  title         String
+  artist        String
+  thumbnailUrl  String?  @map("thumbnail_url")
+  duration      String   @default("0:00")
+  durationSec   Int      @default(0) @map("duration_sec")
+  likedAt       DateTime @default(now()) @map("liked_at")
+
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, videoId])
+  @@index([userId])
+  @@map("likes")
+}
+
+model History {
+  id            String   @id @default(uuid())
+  userId        String   @map("user_id")
+  videoId       String   @map("video_id")
+  title         String
+  artist        String
+  thumbnailUrl  String?  @map("thumbnail_url")
+  duration      String   @default("0:00")
+  durationSec   Int      @default(0) @map("duration_sec")
+  playedAt      DateTime @default(now()) @map("played_at")
+
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([playedAt])
+  @@map("history")
+}
